@@ -1,6 +1,6 @@
 'use client'
 
-import { Loader2, type LucideIcon } from 'lucide-react'
+import { Check, Loader2, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export function SectionHeader({
@@ -27,11 +27,14 @@ export function SectionHeader({
 
 export function SavingIndicator({
     saving,
+    saved,
 }: {
     saving: boolean
+    saved?: boolean
 }) {
-    if (!saving) return null
-    return <Loader2 className="size-3 animate-spin text-primary ml-2" />
+    if (saving) return <Loader2 className="size-3 animate-spin text-primary ml-2" />
+    if (saved) return <Check className="size-3 text-success ml-2 motion-safe:animate-checkmark" />
+    return null
 }
 
 export const settingLabelClass = 'text-sm font-medium tracking-[-0.005em] text-foreground/90'

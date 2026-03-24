@@ -19,6 +19,7 @@ interface InterfaceSoundSectionProps {
     ambientSound: boolean
     completionCues: boolean
     savingSetting: string | null
+    lastSaved?: string | null
     isAestheticModeSaving: boolean
     onAestheticChange: (mode: 'light' | 'dark' | 'adaptive') => void
     onUpdate: <K extends keyof PreferenceState>(key: K, value: PreferenceState[K], prev: PreferenceState[K]) => void
@@ -29,6 +30,7 @@ export function InterfaceSoundSection({
     ambientSound,
     completionCues,
     savingSetting,
+    lastSaved,
     isAestheticModeSaving,
     onAestheticChange,
     onUpdate,
@@ -47,7 +49,7 @@ export function InterfaceSoundSection({
                         <div className="space-y-0.5">
                             <div className={cn('flex items-center', settingLabelClass)}>
                                 Focus Aesthetic
-                                <SavingIndicator saving={isAestheticModeSaving} />
+                                <SavingIndicator saving={isAestheticModeSaving} saved={lastSaved === 'ambient_sound' || lastSaved === 'completion_cues'} />
                             </div>
                             <div className={settingMetaClass}>Adjust the interface to your visual comfort.</div>
                         </div>

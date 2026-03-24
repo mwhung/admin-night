@@ -63,7 +63,7 @@ export function TaskChecklist({
                     {/* Progress Bar */}
                     <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-muted">
                         <div
-                            className="h-full rounded-full bg-success transition-all duration-500 ease-out"
+                            className="h-full rounded-full bg-success progress-stripe transition-all duration-500 ease-out"
                             style={{ width: `${progress}%` }}
                         />
                     </div>

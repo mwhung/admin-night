@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ParticipantCount } from './participant-count'
-import { Calendar, Clock, LogIn, LogOut } from 'lucide-react'
+import { Calendar, Check, Clock, LogIn, LogOut, Radio } from 'lucide-react'
 
 interface SessionCardProps {
     id: string
@@ -68,6 +68,12 @@ export function SessionCard({
         COMPLETED: 'Completed',
     }
 
+    const StatusIcon = {
+        SCHEDULED: Clock,
+        ACTIVE: Radio,
+        COMPLETED: Check,
+    }[status]
+
     const isJoinable = status !== 'COMPLETED'
 
     return (
@@ -104,7 +110,8 @@ export function SessionCard({
                         </div>
                     </div>
 
-                    <Badge variant="outline" className={cn(statusStyles[status])}>
+                    <Badge variant="outline" className={cn('gap-1', statusStyles[status])}>
+                        <StatusIcon className="size-3" aria-hidden="true" />
                         {statusLabels[status]}
                     </Badge>
                 </div>

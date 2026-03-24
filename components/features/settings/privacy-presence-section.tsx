@@ -19,6 +19,7 @@ interface PrivacyPresenceSectionProps {
     presence: PresenceVisibility
     insightLevel: InsightLevel
     savingSetting: string | null
+    lastSaved: string | null
     onUpdate: <K extends keyof PreferenceState>(key: K, value: PreferenceState[K], prev: PreferenceState[K]) => void
     onExport: () => void
     onPurge: () => void
@@ -28,6 +29,7 @@ export function PrivacyPresenceSection({
     presence,
     insightLevel,
     savingSetting,
+    lastSaved,
     onUpdate,
     onExport,
     onPurge,
@@ -46,7 +48,7 @@ export function PrivacyPresenceSection({
                         <div className="space-y-0.5">
                             <div className={cn('flex items-center', settingLabelClass)}>
                                 Presence Visibility
-                                <SavingIndicator saving={savingSetting === 'presence_visibility'} />
+                                <SavingIndicator saving={savingSetting === 'presence_visibility'} saved={lastSaved === 'presence_visibility'} />
                             </div>
                             <div className={settingMetaClass}>How you appear during active sessions.</div>
                         </div>
@@ -66,7 +68,7 @@ export function PrivacyPresenceSection({
                         <div className="space-y-0.5">
                             <div className={cn('flex items-center', settingLabelClass)}>
                                 History Data Detail
-                                <SavingIndicator saving={savingSetting === 'insight_level'} />
+                                <SavingIndicator saving={savingSetting === 'insight_level'} saved={lastSaved === 'insight_level'} />
                             </div>
                             <div className={settingMetaClass}>How much detail is stored in history.</div>
                         </div>

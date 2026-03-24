@@ -18,6 +18,7 @@ export default function SettingsPage() {
         preferences,
         isLoading: preferencesLoading,
         savingSetting,
+        lastSaved,
         settingsError,
         updatePreference,
         handleExport,
@@ -77,6 +78,7 @@ export default function SettingsPage() {
                 <SessionDefaultsSection
                     duration={preferences.session_duration}
                     savingSetting={savingSetting}
+                    lastSaved={lastSaved}
                     onUpdate={updatePreference}
                 />
 
@@ -85,6 +87,7 @@ export default function SettingsPage() {
                     ambientSound={preferences.ambient_sound}
                     completionCues={preferences.completion_cues}
                     savingSetting={savingSetting}
+                    lastSaved={lastSaved}
                     isAestheticModeSaving={isAestheticModeSaving}
                     onAestheticChange={setAestheticMode}
                     onUpdate={updatePreference}
@@ -94,6 +97,7 @@ export default function SettingsPage() {
                     presence={preferences.presence_visibility}
                     insightLevel={preferences.insight_level}
                     savingSetting={savingSetting}
+                    lastSaved={lastSaved}
                     onUpdate={updatePreference}
                     onExport={() => handleExport(user)}
                     onPurge={handlePurge}

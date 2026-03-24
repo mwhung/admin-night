@@ -9,10 +9,11 @@ import { cn } from '@/lib/utils'
 interface SessionDefaultsSectionProps {
     duration: number
     savingSetting: string | null
+    lastSaved: string | null
     onUpdate: <K extends keyof PreferenceState>(key: K, value: PreferenceState[K], prev: PreferenceState[K]) => void
 }
 
-export function SessionDefaultsSection({ duration, savingSetting, onUpdate }: SessionDefaultsSectionProps) {
+export function SessionDefaultsSection({ duration, savingSetting, lastSaved, onUpdate }: SessionDefaultsSectionProps) {
     return (
         <section>
             <SectionHeader
@@ -26,7 +27,7 @@ export function SessionDefaultsSection({ duration, savingSetting, onUpdate }: Se
                         <div className="space-y-0.5">
                             <div className={cn('flex items-center', settingLabelClass)}>
                                 Default Session Duration
-                                <SavingIndicator saving={savingSetting === 'session_duration'} />
+                                <SavingIndicator saving={savingSetting === 'session_duration'} saved={lastSaved === 'session_duration'} />
                             </div>
                             <div className={settingMetaClass}>Default length when starting a new session.</div>
                         </div>

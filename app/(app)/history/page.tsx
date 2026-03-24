@@ -1,7 +1,6 @@
 'use client'
 
 import { motion, useReducedMotion } from 'framer-motion'
-import { Zap } from 'lucide-react'
 import { GuestPlaceholder } from '@/components/features/auth/guest-placeholder'
 import {
     AdminPeakWindowSection,
@@ -47,8 +46,24 @@ export default function HistoryPage() {
 
     if (loading) {
         return (
-            <div className="container mx-auto flex min-h-[60vh] max-w-6xl items-center justify-center p-6">
-                <Zap className={cn('size-8 text-primary/30', !prefersReducedMotion && 'animate-pulse')} />
+            <div className="container mx-auto max-w-6xl p-4 sm:p-5 md:p-6 animate-pulse">
+                <div className="space-y-2 pt-8 pb-10">
+                    <div className="h-8 w-40 rounded bg-muted" />
+                    <div className="h-4 w-64 rounded bg-muted/60" />
+                </div>
+                <div className="rounded-[calc(var(--radius)+1.2rem)] border border-border/30 bg-card/40 p-5">
+                    <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,0.7fr)]">
+                        <div className="space-y-5">
+                            <div className="h-28 rounded-2xl bg-muted/50" />
+                            <div className="h-20 rounded-2xl bg-muted/40" />
+                            <div className="h-36 rounded-2xl bg-muted/30" />
+                        </div>
+                        <div className="space-y-5">
+                            <div className="h-24 rounded-2xl bg-muted/40" />
+                            <div className="h-20 rounded-2xl bg-muted/30" />
+                        </div>
+                    </div>
+                </div>
             </div>
         )
     }

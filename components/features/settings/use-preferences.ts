@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch, ApiError } from '@/lib/api-client'
 import type { PreferenceState, PurgeResponse } from '@/lib/contracts/preferences'
@@ -33,6 +33,8 @@ export function usePreferences(userId: string | undefined) {
     const queryClient = useQueryClient()
     const [savingSetting, setSavingSetting] = useState<string | null>(null)
     const [settingsError, setSettingsError] = useState<string | null>(null)
+    const [lastSaved, setLastSaved] = useState<string | null>(null)
+    const lastSavedTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
 
     const { data: preferences, isLoading } = useQuery<PreferenceState>({
         queryKey: ['user', 'preferences'],
@@ -72,6 +74,11 @@ export function usePreferences(userId: string | undefined) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ [key]: value }),
             })
+
+            // Brief save confirmation
+            clearTimeout(lastSavedTimerRef.current)
+            setLastSaved(key)
+            lastSavedTimerRef.current = setTimeout(() => setLastSaved(null), 1500)
         } catch (err) {
             // Rollback
             queryClient.setQueryData<PreferenceState>(['user', 'preferences'], (prev) =>
@@ -153,6 +160,7 @@ export function usePreferences(userId: string | undefined) {
         preferences: preferences ?? DEFAULT_PREFERENCES,
         isLoading,
         savingSetting,
+        lastSaved,
         settingsError,
         updatePreference,
         handleExport,

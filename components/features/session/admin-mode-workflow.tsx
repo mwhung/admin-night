@@ -516,6 +516,8 @@ export function AdminModeWorkflow({ view, sessionId }: AdminModeWorkflowProps) {
         }
 
         let isCancelled = false
+        const controller = new AbortController()
+        const timeoutId = window.setTimeout(() => controller.abort(), 15_000)
 
         const fetchSummary = async () => {
             try {
@@ -523,6 +525,7 @@ export function AdminModeWorkflow({ view, sessionId }: AdminModeWorkflowProps) {
 
                 const res = await fetch(`/api/sessions/${sessionId}/summary`, {
                     cache: 'no-store',
+                    signal: controller.signal,
                 })
 
                 if (!res.ok) {
@@ -540,11 +543,17 @@ export function AdminModeWorkflow({ view, sessionId }: AdminModeWorkflowProps) {
                 setElapsedSeconds(Number.isFinite(data.summary.elapsedSeconds) ? data.summary.elapsedSeconds : 0)
                 setSessionSummary(data.summary.llmSummary || null)
                 setNewAchievementsCount(Number.isFinite(data.summary.newAchievementCount) ? data.summary.newAchievementCount : 0)
-            } catch {
+            } catch (err) {
                 if (!isCancelled) {
-                    router.replace('/focus')
+                    // On timeout or network error, still show summary page with fallback state
+                    if (err instanceof DOMException && err.name === 'AbortError') {
+                        setSessionSummary(null)
+                    } else {
+                        router.replace('/focus')
+                    }
                 }
             } finally {
+                window.clearTimeout(timeoutId)
                 if (!isCancelled) {
                     setLoadingSummary(false)
                 }
@@ -555,6 +564,8 @@ export function AdminModeWorkflow({ view, sessionId }: AdminModeWorkflowProps) {
 
         return () => {
             isCancelled = true
+            controller.abort()
+            window.clearTimeout(timeoutId)
         }
     }, [view, sessionId, router])
 
@@ -860,6 +871,7 @@ export function AdminModeWorkflow({ view, sessionId }: AdminModeWorkflowProps) {
 
     const handleStartSession = () => {
         if (isStartingSession || startingSessionRef.current) return
+        startingSessionRef.current = true
 
         const tasksSnapshot = selectedTasksRef.current.map((task) => ({ ...task }))
         const localSessionId = `local-${Date.now()}`
@@ -892,6 +904,8 @@ export function AdminModeWorkflow({ view, sessionId }: AdminModeWorkflowProps) {
         void syncSessionStartWithServer(tasksSnapshot)
     }
 
+    const [taskSyncError, setTaskSyncError] = useState<string | null>(null)
+
     const handleToggleTask = async (taskId: string) => {
         const task = selectedTasks.find(t => t.id === taskId)
         if (!task) return
@@ -902,6 +916,7 @@ export function AdminModeWorkflow({ view, sessionId }: AdminModeWorkflowProps) {
         setSelectedTasks(prev =>
             prev.map(t => t.id === taskId ? { ...t, completed: newCompleted } : t)
         )
+        setTaskSyncError(null)
 
         // API update if it's a real DB task (all tasks in session should be now)
         if (!isEphemeralTaskId(taskId)) {
@@ -920,6 +935,11 @@ export function AdminModeWorkflow({ view, sessionId }: AdminModeWorkflowProps) {
                 })
             } catch (err) {
                 console.error('Failed to update task status', err)
+                // Rollback optimistic update
+                setSelectedTasks(prev =>
+                    prev.map(t => t.id === taskId ? { ...t, completed: !newCompleted } : t)
+                )
+                setTaskSyncError("Couldn't save that change. Try again.")
             }
         }
     }
@@ -1125,11 +1145,15 @@ export function AdminModeWorkflow({ view, sessionId }: AdminModeWorkflowProps) {
                 {/* Task Modification Drawer */}
                 <div
                     className={cn(
-                        "fixed inset-y-0 left-0 w-full max-w-sm bg-card/95 backdrop-blur-xl border-r border-primary/10 shadow-2xl z-50 transition-all duration-500 ease-in-out transform flex flex-col",
+                        "fixed inset-y-0 left-0 w-full max-w-sm bg-card/95 backdrop-blur-xl border-r border-primary/10 shadow-2xl z-50 transition-all duration-300 ease-in-out transform flex flex-col",
                         isTaskDrawerOpen ? "translate-x-0" : "-translate-x-full"
                     )}
                 >
-                    <div className="p-6 flex-1 overflow-y-auto space-y-6">
+                    {/* Grab bar — visual hint that the drawer can be dismissed */}
+                    <div className="flex justify-center pt-3 pb-0">
+                        <div className="h-1 w-10 rounded-full bg-muted-foreground/20" />
+                    </div>
+                    <div className="p-6 pt-3 flex-1 overflow-y-auto space-y-6">
                         <div>
                             <h2 className="text-xl font-light mb-1">Edit Session Tasks</h2>
                             <p className="text-xs text-muted-foreground uppercase tracking-widest">Timer paused while editing</p>
@@ -1180,7 +1204,7 @@ export function AdminModeWorkflow({ view, sessionId }: AdminModeWorkflowProps) {
                             <div>
                                 <p className="text-xs font-bold text-muted-foreground uppercase mb-2">Quick add</p>
                                 <div className="grid grid-cols-1 gap-2">
-                                    {QUICK_TASK_SUGGESTION_SEEDS.filter(t => !selectedTaskTitleSet.has(normalizeTaskTitle(t.title))).slice(0, 3).map((task) => (
+                                    {QUICK_TASK_SUGGESTION_SEEDS.filter(t => !selectedTaskTitleSet.has(normalizeTaskTitle(t.title))).slice(0, 6).map((task) => (
                                         <button
                                             key={task.id}
                                             onClick={() => handleAddSuggestedTask(task)}
@@ -1213,7 +1237,7 @@ export function AdminModeWorkflow({ view, sessionId }: AdminModeWorkflowProps) {
                 {/* Overlay */}
                 {isTaskDrawerOpen && (
                     <div
-                        className="fixed inset-0 bg-background/40 z-40 animate-in fade-in duration-300"
+                        className="fixed inset-0 bg-background/40 z-40 cursor-pointer animate-in fade-in duration-300"
                         onClick={() => setIsTaskDrawerOpen(false)}
                     />
                 )}
@@ -1274,7 +1298,7 @@ export function AdminModeWorkflow({ view, sessionId }: AdminModeWorkflowProps) {
                                 </CardDescription>
                                 <div className="h-1.5 overflow-hidden rounded-full bg-muted/70">
                                     <div
-                                        className="h-full rounded-full bg-success transition-all duration-500 ease-out"
+                                        className="h-full rounded-full bg-success progress-stripe transition-all duration-500 ease-out"
                                         style={{ width: `${completionBarPercent}%` }}
                                     />
                                 </div>
@@ -1288,6 +1312,11 @@ export function AdminModeWorkflow({ view, sessionId }: AdminModeWorkflowProps) {
                                         compact
                                         className="max-w-none"
                                     />
+                                    {taskSyncError && (
+                                        <p className="mt-1.5 type-caption text-destructive" role="alert" aria-live="polite">
+                                            {taskSyncError}
+                                        </p>
+                                    )}
                                 </div>
                                 <div className="flex flex-col gap-2 pt-1">
                                     <Button

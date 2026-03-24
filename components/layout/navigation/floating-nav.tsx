@@ -48,6 +48,8 @@ export function FloatingNav() {
                     <Link
                         key={item.href}
                         href={item.href}
+                        aria-label={item.title}
+                        aria-current={isActive ? 'page' : undefined}
                         className={cn(
                             "flex items-center gap-2 px-4 py-2.5 rounded-full transition-all duration-300",
                             "text-sm font-medium",
@@ -56,13 +58,14 @@ export function FloatingNav() {
                                 : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                         )}
                     >
-                        <item.icon className="size-4" />
+                        <item.icon className="size-4" aria-hidden="true" />
                         <span className={cn(
                             "transition-all duration-300",
                             isActive ? "opacity-100" : "opacity-0 w-0 overflow-hidden sm:opacity-100 sm:w-auto"
                         )}>
                             {item.title}
                         </span>
+                        {!isActive && <span className="sr-only sm:hidden">{item.title}</span>}
                     </Link>
                 )
             })}

@@ -109,7 +109,7 @@ export const HourglassTimer = forwardRef<HourglassTimerRef, HourglassTimerProps>
     return (
         <div className={cn('flex flex-col items-center', className)}>
             <motion.div
-                className="relative mb-4 h-52 w-36 overflow-hidden rounded-[1.9rem]"
+                className="relative mb-4 h-36 w-[6.25rem] sm:h-44 sm:w-[7.5rem] md:h-52 md:w-36 overflow-hidden rounded-[1.9rem]"
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
                 animate={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
                 transition={{ duration: 0.4, ease: 'easeOut' }}
@@ -126,10 +126,10 @@ export const HourglassTimer = forwardRef<HourglassTimerRef, HourglassTimerProps>
                     }}
                 />
 
-                <div className="absolute top-1.5 left-1/2 h-[3px] w-32 -translate-x-1/2 rounded-full bg-gradient-to-r from-primary/70 via-primary/25 to-primary/70" />
-                <div className="absolute bottom-1.5 left-1/2 h-[3px] w-32 -translate-x-1/2 rounded-full bg-gradient-to-r from-primary/70 via-primary/25 to-primary/70" />
+                <div className="absolute top-1.5 left-1/2 h-[3px] w-[80%] -translate-x-1/2 rounded-full bg-gradient-to-r from-primary/70 via-primary/25 to-primary/70" />
+                <div className="absolute bottom-1.5 left-1/2 h-[3px] w-[80%] -translate-x-1/2 rounded-full bg-gradient-to-r from-primary/70 via-primary/25 to-primary/70" />
 
-                <div className="absolute top-3 left-1/2 h-[90px] w-28 -translate-x-1/2 overflow-hidden">
+                <div className="absolute top-3 left-1/2 h-[42%] w-[78%] -translate-x-1/2 overflow-hidden">
                     <div
                         className="absolute inset-0 rounded-t-[44%] border border-primary/22 bg-gradient-to-b from-primary/22 via-primary/8 to-transparent"
                         style={{ clipPath: 'polygon(8% 0%, 92% 0%, 60% 100%, 40% 100%)' }}
@@ -149,7 +149,7 @@ export const HourglassTimer = forwardRef<HourglassTimerRef, HourglassTimerProps>
                     </div>
                 </div>
 
-                <div className="absolute bottom-3 left-1/2 h-[90px] w-28 -translate-x-1/2 overflow-hidden">
+                <div className="absolute bottom-3 left-1/2 h-[42%] w-[78%] -translate-x-1/2 overflow-hidden">
                     <div
                         className="absolute inset-0 rounded-b-[44%] border border-primary/22 bg-gradient-to-t from-primary/22 via-primary/8 to-transparent"
                         style={{ clipPath: 'polygon(40% 0%, 60% 0%, 92% 100%, 8% 100%)' }}
