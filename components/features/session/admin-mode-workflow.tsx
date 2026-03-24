@@ -62,6 +62,7 @@ import { useSessionRuntime } from '@/components/features/session'
 import { QUICK_TASK_SUGGESTION_SEEDS } from '@/lib/session/task-suggestion-seeds'
 import { buildSetupTaskSuggestionPools } from '@/lib/session/build-task-suggestions'
 import { LAST_SESSION_TASKS_LIMIT, selectLastSessionPendingTasks } from '@/lib/session/last-session-tasks'
+import { FirstRunGuide } from '@/components/features/onboarding'
 
 const DURATION_OPTIONS = [
     { value: 25, label: '25 min', description: 'Quick Session' },
@@ -1507,6 +1508,9 @@ export function AdminModeWorkflow({ view, sessionId }: AdminModeWorkflowProps) {
                         Shared admin block. Bring the list.
                     </p>
                 </div>
+
+                {/* First-run onboarding guide */}
+                <FirstRunGuide />
 
                 {/* Step 1: Task Selection */}
                 <Card className="mb-6">

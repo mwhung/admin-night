@@ -33,7 +33,7 @@ export function SessionPauseBubble() {
     return (
         <Link
             href={resumeHref}
-            className="fixed bottom-24 right-4 md:bottom-8 md:right-8 z-[60] h-24 w-24 rounded-full shadow-2xl shadow-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            className="fixed bottom-[calc(var(--layout-floating-nav-height,6rem)+1rem)] right-[max(1rem,env(safe-area-inset-right))] md:bottom-8 md:right-8 z-[60] h-24 w-24 rounded-full shadow-2xl shadow-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             aria-label={`Session paused, ${formatRemaining(session.remainingSeconds)} remaining. Tap to return to your session.`}
             title="Session paused - tap to return"
         >

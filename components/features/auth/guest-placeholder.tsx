@@ -1,9 +1,15 @@
 'use client'
 
 import { Card } from "@/components/ui/card"
-import { Sparkles } from "lucide-react"
+import { Moon, CheckCircle2, Orbit, Sparkles } from "lucide-react"
 import { motion } from "framer-motion"
 import { AuthForm } from "./auth-form"
+
+const VALUE_PROPS = [
+    { icon: Moon, text: 'Focused sessions for life admin' },
+    { icon: CheckCircle2, text: 'Track tasks without the noise' },
+    { icon: Orbit, text: 'Quiet accountability with others' },
+]
 
 interface GuestPlaceholderProps {
     pageName: string
@@ -21,7 +27,22 @@ export function GuestPlaceholder({ pageName, description }: GuestPlaceholderProp
             >
                 <Card className="border-none bg-white shadow-[0_32px_64px_-16px_rgba(0,0,0,0.1)] overflow-hidden relative p-8 md:p-10 rounded-[2rem]">
                     <div className="relative z-10">
-                        {/* Integrated Auth Form - Letting it use its own high-fidelity defaults */}
+                        {/* Value proposition */}
+                        <div className="mb-6 space-y-3">
+                            <p className="text-sm text-[#3d362f]/60 leading-relaxed text-center">
+                                A shared space to tackle life admin. Focused sessions, quiet accountability, no overwhelm.
+                            </p>
+                            <div className="flex flex-col gap-2">
+                                {VALUE_PROPS.map((prop) => (
+                                    <div key={prop.text} className="flex items-center gap-2.5">
+                                        <prop.icon className="size-3.5 text-[#3d362f]/30 shrink-0" />
+                                        <span className="text-xs text-[#3d362f]/50">{prop.text}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Integrated Auth Form */}
                         <AuthForm
                             initialMode="login"
                         />

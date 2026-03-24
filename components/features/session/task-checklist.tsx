@@ -3,9 +3,9 @@
 
 'use client'
 
-import { useState } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { cn } from '@/lib/utils'
-import { Check, Sparkles } from 'lucide-react'
+import { Check, Sparkles, Undo2 } from 'lucide-react'
 
 export interface TaskItem {
     id: string
@@ -23,6 +23,8 @@ interface TaskChecklistProps {
     className?: string
 }
 
+const UNDO_WINDOW_MS = 4000
+
 export function TaskChecklist({
     tasks,
     onToggle,
@@ -31,17 +33,40 @@ export function TaskChecklist({
     className,
 }: TaskChecklistProps) {
     const [celebratingId, setCelebratingId] = useState<string | null>(null)
+    const [undoableId, setUndoableId] = useState<string | null>(null)
+    const undoTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+    // Clean up timer on unmount
+    useEffect(() => {
+        return () => clearTimeout(undoTimerRef.current)
+    }, [])
 
     const completedCount = tasks.filter(t => t.completed).length
     const progress = tasks.length > 0 ? (completedCount / tasks.length) * 100 : 0
 
-    const handleToggle = (taskId: string, completed: boolean) => {
+    const handleToggle = useCallback((taskId: string, completed: boolean) => {
         if (!completed) {
+            // Task being completed — show celebration + undo window
             setCelebratingId(taskId)
             setTimeout(() => setCelebratingId(null), 1000)
+
+            clearTimeout(undoTimerRef.current)
+            setUndoableId(taskId)
+            undoTimerRef.current = setTimeout(() => setUndoableId(null), UNDO_WINDOW_MS)
+        } else {
+            // Task being un-completed (manual or undo)
+            setUndoableId(null)
+            clearTimeout(undoTimerRef.current)
         }
         onToggle(taskId)
-    }
+    }, [onToggle])
+
+    const handleUndo = useCallback((e: React.MouseEvent, taskId: string) => {
+        e.stopPropagation()
+        setUndoableId(null)
+        clearTimeout(undoTimerRef.current)
+        onToggle(taskId)
+    }, [onToggle])
 
     return (
         <div className={cn('w-full max-w-sm', className)}>
@@ -126,10 +151,22 @@ export function TaskChecklist({
                             {task.title}
                         </span>
 
-                        {/* Completed indicator */}
-                        {task.completed && (
+                        {/* Undo affordance (4s window) or completed indicator */}
+                        {task.completed && undoableId === task.id ? (
+                            <span
+                                role="button"
+                                tabIndex={0}
+                                onClick={(e) => handleUndo(e, task.id)}
+                                onKeyDown={(e) => { if (e.key === 'Enter') handleUndo(e as unknown as React.MouseEvent, task.id) }}
+                                className="flex items-center gap-1 text-xs text-primary/60 hover:text-primary transition-colors animate-in fade-in duration-200"
+                                aria-label={`Undo completing ${task.title}`}
+                            >
+                                <Undo2 className="size-3" />
+                                Undo
+                            </span>
+                        ) : task.completed ? (
                             <Sparkles className="h-4 w-4 text-success/50" />
-                        )}
+                        ) : null}
                     </button>
                 ))}
             </div>
