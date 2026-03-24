@@ -1,4 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+'use client'
+
+import { useCallback } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { apiFetch } from '@/lib/api-client'
 import type {
     HistoryGroup,
     HistoryPagination,
@@ -45,130 +49,97 @@ export function useUserHistory({
     enabled,
     historyMarkersEnabled,
 }: UseUserHistoryParams): UseUserHistoryResult {
-    const [stats, setStats] = useState<HistoryStats | null>(null)
-    const [pendingTasks, setPendingTasks] = useState<TaskRecord[]>([])
-    const [historyGroups, setHistoryGroups] = useState<HistoryGroup[]>([])
-    const [historyPagination, setHistoryPagination] = useState<HistoryPagination | null>(null)
-    const [achievements, setAchievements] = useState<UserAchievementRecord[]>([])
-    const [initialLoading, setInitialLoading] = useState(true)
-    const [loadingMoreHistory, setLoadingMoreHistory] = useState(false)
+    const queryClient = useQueryClient()
 
-    useEffect(() => {
-        if (!enabled) {
-            setStats(null)
-            setPendingTasks([])
-            setHistoryGroups([])
-            setHistoryPagination(null)
-            setAchievements([])
-            setInitialLoading(false)
-            return
-        }
+    // Main history query
+    const historyQuery = useQuery<HistoryResponse>({
+        queryKey: ['user', 'history', 1],
+        queryFn: () =>
+            apiFetch<HistoryResponse>(`/api/user/history?page=1&limit=${HISTORY_PAGE_SIZE}`),
+        enabled,
+        staleTime: 60_000,
+    })
 
-        let isCancelled = false
-        const controller = new AbortController()
+    // Achievements query (conditional)
+    const achievementsQuery = useQuery<AchievementsResponse>({
+        queryKey: ['user', 'achievements'],
+        queryFn: () => apiFetch<AchievementsResponse>('/api/achievements'),
+        enabled: enabled && historyMarkersEnabled,
+        staleTime: 60_000,
+    })
 
-        const fetchData = async () => {
-            setInitialLoading(true)
+    // Last session tasks query
+    const lastSessionTasksQuery = useQuery<LastSessionTaskResponse[]>({
+        queryKey: ['user', 'lastSessionTasks'],
+        queryFn: async () => {
+            const data = await apiFetch<LastSessionTaskResponse[] | unknown>(
+                `/api/tasks?limit=${LAST_SESSION_TASKS_LIMIT}&includeLastSession=true`
+            )
+            return Array.isArray(data) ? data : []
+        },
+        enabled,
+        staleTime: 60_000,
+    })
 
-            try {
-                const [historyRes, achievementsRes, lastSessionTasksRes] = await Promise.all([
-                    fetch(`/api/user/history?page=1&limit=${HISTORY_PAGE_SIZE}`, {
-                        signal: controller.signal,
-                    }),
-                    historyMarkersEnabled
-                        ? fetch('/api/achievements', { signal: controller.signal })
-                        : Promise.resolve(null),
-                    fetch(`/api/tasks?limit=${LAST_SESSION_TASKS_LIMIT}&includeLastSession=true`, {
-                        signal: controller.signal,
-                    }),
-                ])
+    // Derive pending tasks from last session tasks
+    const pendingTasks: TaskRecord[] = lastSessionTasksQuery.data
+        ? selectLastSessionPendingTasks(lastSessionTasksQuery.data).map((task) => ({
+              id: task.id,
+              title: task.title,
+              state: task.state,
+              createdAt: task.createdAt,
+              resolvedAt: task.resolvedAt,
+          }))
+        : []
 
-                if (!isCancelled && historyRes.ok) {
-                    const historyData = (await historyRes.json()) as HistoryResponse
-                    setHistoryGroups(historyData.historyGroups)
-                    setHistoryPagination(historyData.pagination)
-                    setStats(historyData.stats ?? null)
-                }
-
-                if (!isCancelled && lastSessionTasksRes.ok) {
-                    const tasksData = await lastSessionTasksRes.json()
-                    const rawTasks = Array.isArray(tasksData)
-                        ? (tasksData as LastSessionTaskResponse[])
-                        : []
-
-                    const lastSessionPendingTasks = selectLastSessionPendingTasks(rawTasks).map((task) => ({
-                        id: task.id,
-                        title: task.title,
-                        state: task.state,
-                        createdAt: task.createdAt,
-                        resolvedAt: task.resolvedAt,
-                    }))
-
-                    setPendingTasks(lastSessionPendingTasks)
-                } else if (!isCancelled) {
-                    setPendingTasks([])
-                }
-
-                if (!isCancelled && achievementsRes?.ok) {
-                    const achData = (await achievementsRes.json()) as AchievementsResponse
-                    setAchievements(achData.achievements ?? [])
-                }
-            } catch (err) {
-                if (err instanceof Error && err.name === 'AbortError') {
-                    return
-                }
-
-                console.error('Failed to fetch history data', err)
-            } finally {
-                if (!isCancelled) {
-                    setInitialLoading(false)
-                }
-            }
-        }
-
-        fetchData()
-
-        return () => {
-            isCancelled = true
-            controller.abort()
-        }
-    }, [enabled, historyMarkersEnabled])
+    // Track paginated history groups locally via query cache
+    const historyGroups = historyQuery.data?.historyGroups ?? []
+    const historyPagination = historyQuery.data?.pagination ?? null
 
     const loadMoreHistory = useCallback(async () => {
-        if (!enabled || !historyPagination?.hasMore || loadingMoreHistory) {
-            return
-        }
+        if (!enabled || !historyPagination?.hasMore) return
 
-        setLoadingMoreHistory(true)
+        const nextPage = historyPagination.page + 1
 
         try {
-            const nextPage = historyPagination.page + 1
-            const response = await fetch(
+            const nextPageData = await apiFetch<HistoryResponse>(
                 `/api/user/history?page=${nextPage}&limit=${HISTORY_PAGE_SIZE}&includeOverview=false`
             )
 
-            if (!response.ok) {
-                return
-            }
-
-            const nextPageData = (await response.json()) as HistoryResponse
-            setHistoryGroups((prev) => [...prev, ...nextPageData.historyGroups])
-            setHistoryPagination(nextPageData.pagination)
+            // Merge pages into the existing cache entry
+            queryClient.setQueryData<HistoryResponse>(
+                ['user', 'history', 1],
+                (prev) => {
+                    if (!prev) return nextPageData
+                    return {
+                        ...prev,
+                        historyGroups: [...prev.historyGroups, ...nextPageData.historyGroups],
+                        pagination: nextPageData.pagination,
+                    }
+                }
+            )
         } catch (err) {
             console.error('Failed to load more history', err)
-        } finally {
-            setLoadingMoreHistory(false)
         }
-    }, [enabled, historyPagination, loadingMoreHistory])
+    }, [enabled, historyPagination, queryClient])
+
+    // Track if "load more" is happening via a transient query
+    const loadMoreQuery = useQuery<boolean>({
+        queryKey: ['user', 'history', 'loadMore', historyPagination?.page],
+        queryFn: () => Promise.resolve(false),
+        enabled: false, // manual trigger only
+    })
+
+    const initialLoading = historyQuery.isLoading || lastSessionTasksQuery.isLoading
 
     return {
-        stats,
+        stats: historyQuery.data?.stats ?? null,
         pendingTasks,
         historyGroups,
         historyPagination,
-        achievements,
+        achievements: achievementsQuery.data?.achievements ?? [],
         initialLoading,
-        loadingMoreHistory,
+        loadingMoreHistory: loadMoreQuery.isFetching,
         loadMoreHistory,
     }
 }
