@@ -62,7 +62,7 @@ This matters more than it looks: the typecheck gate below is worthless against a
 | `components/ui/card-layouts.ts` | Rewrite all 11 presets flat |
 | `components/ui/{card,button,input,badge,progress}.tsx` | Remove blur/shadow; flat radii; two-step progress |
 | `components/shared/task-item.tsx` | Badge → Stamp |
-| 22 feature/page files | Per-site sweep (Tasks 11–13) |
+| 22 feature/page files | Per-site sweep (Tasks 11–13) — list derived in Task 12 as the union of four patterns, not the blur set alone |
 | 6 timer/data/list components | Apply timer, two-step and banded rules (Task 16) |
 | `tests/e2e/visual_regression.spec.ts-snapshots/*` | Regenerate (5 files) |
 
@@ -1193,25 +1193,60 @@ git commit -m "refactor(style): replace radius calc offsets with flat scale"
 
 ## Task 12: Sweep hard-coded glass styling
 
-**Files (16 with `backdrop-blur`; 11 of these also carry `bg-gradient` or `rounded-2xl`):**
+**How this list was built — do not shorten it.** An earlier draft of this plan listed only the files containing `backdrop-blur`, on the mistaken assumption that the `bg-gradient`, `rounded-2xl` and `shadow-[` sites were a subset of those. They are not: eleven files carry one of the other patterns without carrying `backdrop-blur`. The list below is the true union of all four patterns, minus the five `components/ui/` files that Tasks 7 and 10 already own.
+
+**Files (22):**
 
 ```
+app/(app)/sessions/[sessionId]/loading.tsx
 app/(app)/settings/account/page.tsx
 app/(app)/settings/page.tsx
 app/(auth)/login/page.tsx
 app/(auth)/register/page.tsx
 components/features/achievements/achievement-card.tsx
 components/features/achievements/achievement-toast.tsx
+components/features/achievements/session-summary.tsx
+components/features/auth/auth-form.tsx
+components/features/auth/guest-placeholder.tsx
+components/features/community/collective-exhale.tsx
+components/features/community/milestone-progress.tsx
+components/features/history/sections/quiet-markers-section.tsx
 components/features/session/active-session-view.tsx
 components/features/session/admin-mode-workflow.tsx
+components/features/session/hourglass-timer.tsx
 components/features/session/intent-wall.tsx
 components/features/session/session-pause-bubble.tsx
+components/features/session/timer-logic/timer.tsx
 components/features/session/youtube-player.tsx
 components/layout/navigation/floating-nav.tsx
 components/layout/navigation/site-header.tsx
 ```
 
-(`components/ui/card-layouts.ts`, `card.tsx`, `input.tsx` were handled in Tasks 7 and 10.)
+`components/ui/card-layouts.ts`, `card.tsx`, `input.tsx`, `badge.tsx` and `button.tsx` are handled in Tasks 7 and 10 — do not touch them here.
+
+`timer-logic/timer.tsx` also appears in Task 16, which changes its type size. Here you only remove its `shadow-[…]`; leave sizing alone.
+
+### The `--background-warm` orphan
+
+Task 2 deleted `--background-warm`, which three of these files still reference through `via-background-warm`:
+
+- `app/(app)/sessions/[sessionId]/loading.tsx:5`
+- `components/features/session/admin-mode-workflow.tsx:1123`
+- `components/features/session/admin-mode-workflow.tsx:1359`
+
+(A fourth reference, `app/globals.css:32`, is removed by Task 4.)
+
+All three are `bg-gradient-to-b from-background via-background-warm to-…` full-bleed backgrounds. The fix is **not** to reintroduce the token — spec §4 bans gradients on surfaces. Replace each whole gradient with the flat ground:
+
+```tsx
+className="min-h-screen bg-paper …"
+```
+
+```tsx
+<div className="fixed inset-0 -z-10 bg-paper" />
+```
+
+Verify afterwards that the token is truly gone: `grep -rn "background-warm" app components lib` must return nothing.
 
 - [ ] **Step 1: Apply the replacement table to every file above**
 
