@@ -8,6 +8,11 @@ interface FourWeekActivitySectionProps {
     delay?: number
 }
 
+/**
+ * A night is either on or off. Session counts are deliberately not encoded as
+ * density, and consecutive nights are never highlighted — a shaded grid reads
+ * as a contribution graph, and a contribution graph is a streak (PRD.md 8.1).
+ */
 export function FourWeekActivitySection({
     calendarDays,
     dailyActivity,
@@ -15,28 +20,27 @@ export function FourWeekActivitySection({
 }: FourWeekActivitySectionProps) {
     return (
         <WorkbenchSection
-            ariaLabel="4-week activity"
-            title="4-Week Activity"
-            subtitle="Last 4 weeks. No spin."
+            ariaLabel="Nights you showed up"
+            title="Nights You Showed Up"
+            subtitle="Last 4 weeks. On or off."
             delay={delay}
         >
             <div className={cn(cardLayout.workbenchSecondary, 'workbench-pad-card')}>
                 <div className="flex flex-wrap justify-center gap-2">
                     {calendarDays.map((day) => {
                         const dateStr = day.toISOString().split('T')[0]
-                        const count = dailyActivity[dateStr] || 0
+                        const showedUp = (dailyActivity[dateStr] || 0) > 0
 
                         return (
                             <div
                                 key={dateStr}
                                 className={cn(
                                     'size-7 rounded-md border transition-colors duration-150',
-                                    count > 0
+                                    showedUp
                                         ? 'border-primary/35 bg-primary/70'
                                         : 'border-border/60 bg-muted/45'
                                 )}
-                                style={{ opacity: count > 0 ? Math.min(0.55 + count * 0.2, 1) : 0.58 }}
-                                title={`${day.toDateString()}: ${count} session(s)`}
+                                title={`${day.toDateString()} — ${showedUp ? 'showed up' : 'no session'}`}
                             />
                         )
                     })}

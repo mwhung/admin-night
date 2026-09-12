@@ -214,11 +214,11 @@ describe('/api/user/history route', () => {
             cumulativeOthersPresent: 3,
             maxParticipantsInSession: 2,
         })
-        expect(payload.stats.fastestTripleReleaseSession).toMatchObject({
+        expect(payload.stats.clearedNightSession).toMatchObject({
             sessionId: 'session-1',
-            durationMinutes: 25,
             resolvedTaskCount: 3,
         })
+        expect(payload.stats.clearedNightSession).not.toHaveProperty('durationMinutes')
         expect(payload.stats.resolvedTaskTypeBreakdown).toEqual(expect.arrayContaining([
             { type: 'Finance & Bills', count: 2 },
             { type: 'Email & Follow-ups', count: 1 },
