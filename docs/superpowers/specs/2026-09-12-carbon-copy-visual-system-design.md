@@ -44,7 +44,7 @@ Every value below was computed in OKLCH and verified for WCAG 2.2 contrast. Rati
 | `--paper-raised` | `#efece8` | Raised sheet, inputs | — |
 | `--paper-band` | `rgba(30, 28, 26, 0.035)` | Alternating table rows | — |
 | `--rule` | `#d5d1c8` | All hairlines, dividers, borders | — |
-| `--ink-muted` | `#67635c` | Secondary text, labels | 4.87 : 1 ✅ AA |
+| `--ink-muted` | `#615d56` | Secondary text, labels | 5.34 : 1 ✅ AA |
 | `--ink` | `#1e1c1a` | Primary text, solid buttons | 13.86 : 1 ✅ AAA |
 | `--ink-open` | `#5a5274` | **The one colour.** Unfinished state only | 5.92 : 1 ✅ AA |
 | `--ink-open-wash` | `rgba(90, 82, 116, 0.07)` | Row tint behind an open task | — |
@@ -58,7 +58,7 @@ Every value below was computed in OKLCH and verified for WCAG 2.2 contrast. Rati
 | `--paper-raised` | `#19171e` | Raised sheet, inputs | — |
 | `--paper-band` | `rgba(222, 221, 227, 0.04)` | Alternating table rows | — |
 | `--rule` | `#2a2830` | All hairlines, dividers, borders | — |
-| `--ink-muted` | `#86858e` | Secondary text, labels | 5.33 : 1 ✅ AA |
+| `--ink-muted` | `#9997a0` | Secondary text, labels | 6.75 : 1 ✅ AA |
 | `--ink` | `#dedde3` | Primary text, solid buttons | 14.41 : 1 ✅ AAA |
 | `--ink-open` | `#b9b1d8` | **The one colour.** Unfinished state only | 9.58 : 1 ✅ AAA |
 | `--ink-open-wash` | `rgba(185, 177, 216, 0.07)` | Row tint behind an open task | — |
@@ -81,6 +81,24 @@ Consequence to hold: the eye lands first on what is still open, which is the onl
 `--ink-danger` exists solely for **irreversible destructive actions** — in practice, "Purge All History" from `PRD.md` §6.7 *Data Sovereignty*. It is a safety affordance, not an expressive colour.
 
 It may not be used for form validation errors, failed network requests, or any recoverable state; those use `--ink` with an explanatory line in `--ink-muted`. If a reviewer finds `--ink-danger` on anything the user can undo, that is a defect.
+
+### 2.5 Composite contrast
+
+The tables in §2.1 and §2.2 measure each ink against the bare theme ground. That is not sufficient: this system layers inks on tinted rows and on filled stamps, and those compositions are where contrast is actually consumed. Every composition the system produces is therefore measured here, and **§2.1/§2.2 values alone are never a compliance argument for a component.**
+
+| Composition | Resolved ground | Light | Dark |
+| --- | --- | --- | --- |
+| `--ink-muted` on page | `--paper` | 5.34 ✅ | 6.75 ✅ |
+| `--ink-muted` on raised sheet | `--paper-raised` | 5.56 ✅ | 6.16 ✅ |
+| `--ink-muted` on banded row | `--paper` + `--paper-band` | 5.01 ✅ | 6.34 ✅ |
+| `--ink-muted` on open row | `--paper` + `--ink-open-wash` | 4.87 ✅ | 6.10 ✅ |
+| `--ink-muted` on filed-stamp fill | `--rule` | n/a (outlined) | 5.05 ✅ |
+| `--paper` on open-stamp fill | `--ink-open` | n/a (outlined) | 9.58 ✅ |
+| `--ink-open` on open row | `--paper` + `--ink-open-wash` | 5.40 ✅ | — |
+
+The binding constraint across the whole system is `--ink-muted` on the open-task row (light, 4.87). Both `--ink-muted` values were set from that constraint, not from their appearance against the bare ground — an earlier draft used `#67635c` / `#86858e`, which measure fine on page but fail AA at 4.45 on the light open row and 3.99 on the dark filed stamp respectively.
+
+**Rule for implementation:** any new combination of a tinted ground with a non-`--ink` foreground must be added to this table with a measured ratio before it ships.
 
 ---
 
@@ -108,7 +126,7 @@ Plex Sans owns everything a person reads as language: page titles, task names, b
 
 ### 3.3 Scale
 
-The existing `type-*` utility classes in `app/styles/utilities.css` are kept as the semantic vocabulary (22 usages across 11 files continue to work) and redefined:
+The existing `type-*` utility classes in `app/styles/utilities.css` are kept as the semantic vocabulary (76 usages across 22 files continue to work) and redefined:
 
 | Class | Size | Weight | Notes |
 | --- | --- | --- | --- |
@@ -158,7 +176,9 @@ The style must survive `History` and `Community`, which are the densest surfaces
 
 ### 5.1 Stamp — the one new component
 
-Replaces `Badge` for task and session state. Mono, uppercase, `0.11em` tracking, `3px` radius, `3px 6px` padding.
+Replaces `Badge` for task and session state. Mono, uppercase, `0.11em` tracking, `3px` radius, `4px 7px` padding.
+
+**Size floor: `0.6875rem` (11px), never smaller.** Uppercase mono at tight tracking is the easiest element in this system to under-size, and the stamp is the sole carrier of task state (§2.3 removes colour-coded completion), so it cannot be treated as decorative chrome. Where a layout cannot fit an 11px stamp, the layout changes, not the stamp.
 
 | Theme | Open | Filed |
 | --- | --- | --- |
@@ -235,14 +255,29 @@ Written as constraints, not as a phrase list, so that new copy can be generated 
 | Example | `You don't need to think about this for now.` | `Filed. No further action.` |
 | Example | `That's enough for tonight.` | `Civilization continues.` |
 
-### 7.2 Rules binding both voices
+### 7.2 Theme resolution and voice
+
+Voice is bound to the **resolved** theme, not to the user's stored preference.
+
+`PRD.md` §6.7 offers Focus Aesthetic as Light / Dark / Adaptive, and Adaptive is the shipped default — `components/providers.tsx` sets `defaultTheme="system"` with `enableSystem`, and `lib/hooks/useAestheticMode.ts` already maps `adaptive` onto it. So for most users the voice is chosen by the operating system.
+
+**Decision: Adaptive follows the system, and the voice follows with it.** There is no separate voice preference, and no pinning of voice for the duration of a session.
+
+The consequence is intended and must not be treated as a defect: on a device with automatic appearance switching, the theme can change mid-session — and because Admin Night is an evening ritual, sunset switching will regularly land inside an active session. A user may see the closing line move from `You don't need to think about this for now.` to `Filed. No further action.` while they are working. Under §1.1 this is coherent: the record did not change, only which copy of it is being read.
+
+Two implementation constraints follow:
+
+1. Copy is selected at render time from the resolved theme. Copy strings are never persisted with a task, a session, or a summary — otherwise a stored string would contradict the theme on a later view.
+2. A theme change must not re-animate or re-trigger copy that is already on screen. The text swaps in place under §6 (crossfade, 120ms). It must never read as a new notification.
+
+### 7.3 Rules binding both voices
 
 1. Never celebrate. No exclamation marks, no "Great job", no streaks, no counts framed as achievement.
 2. Completion language is **release**, not reward (`PRD.md` §6.6).
 3. Never imply the user is behind, slow, or avoidant.
 4. Never reference other users individually. Presence is aggregate only (`PRD.md` §7.3).
 
-### 7.3 The humour guardrail
+### 7.4 The humour guardrail
 
 **The target of the deadpan voice is always bureaucracy, administration, or civilization — never the user.**
 
@@ -261,7 +296,7 @@ No illustration ships with this system. These constraints are recorded now so th
 - **Weight:** One stroke weight, matching the `1px` rule at 1× density.
 - **Placement:** Empty states and the session closing screen only. Never adjacent to the timer or a task list.
 - **Subject:** Objects and procedures of administration — forms, envelopes, stamps, filing. Never people, never faces, never anthropomorphised tasks.
-- **Voice:** Follows §7.3. The joke is about the system, never the user.
+- **Voice:** Follows §7.4. The joke is about the system, never the user.
 
 ---
 
@@ -281,7 +316,7 @@ The existing **semantic layout tokens** (`--layout-*`, `--space-workbench-*`) an
 | --- | --- |
 | `components/ui/card-layouts.ts` | **Highest-leverage file.** All 11 presets encode blur + shadow + large radius and are consumed app-wide. Rewrite to flat/ruled equivalents; most surfaces convert through this one file. |
 | `app/styles/tokens.css` | Replace palette with §2. Collapse radius scale to three steps. **Delete** `--shadow-soft`, `--shadow-panel`, `--shadow-pressed`. Add `--ink-open`, `--ink-open-wash`, `--paper-band`, `--ink-danger`, `--stamp-*`. Remove the `prefers-reduced-transparency` block. It existed to supply opaque fallbacks for the blurred glass surfaces; those surfaces are gone. The alpha values that remain (`--paper-band`, `--ink-open-wash`) are flat tints over a flat ground, so they need no fallback. |
-| `app/styles/animations.css` | Remove `breathe`, `float`. Add §6 motion set with reduced-motion variants. |
+| `app/styles/animations.css` | Remove `breathe`, `breathe-slow`, `float`. Add §6 motion set with reduced-motion variants. |
 | `app/styles/utilities.css` | Redefine `type-*` per §3.3. **Delete** `glass-therapeutic` and `hover-lift` — both are defined but have zero usages app-wide. Add `stamp`, `rule-grid`, `banded-rows`. |
 | `app/globals.css` | Remove the three-layer radial gradient body background and `background-attachment: fixed`. Flat `--paper` ground. Add global `font-variant-numeric: tabular-nums`. |
 | `app/layout.tsx` | Swap `Plus_Jakarta_Sans` for `IBM_Plex_Sans` + `IBM_Plex_Mono`. |
@@ -296,12 +331,28 @@ Measured on the current branch:
 | --- | --- | --- |
 | `backdrop-blur*` | 29 | 16 |
 | `bg-gradient*` | 24 | 11 |
+| `rounded-[calc(var(--radius)…)]` | 20 | 9 |
 | `rounded-2xl` / `rounded-3xl` | 14 | 6 |
-| `animate-breathe` | 2 | 2 |
+| `animate-breathe` / `animate-breathe-slow` | 4 | 4 |
 
-### 9.3 What does not change
+**The `calc(var(--radius) …)` sites need particular care: retokenizing is not enough.** Each site adds a fixed offset to the base radius (`+1.2rem`, `+0.9rem`, `−0.125rem`, and so on). `--radius` is currently `1.125rem`; dropping it to the §4 scale leaves `calc(4px + 1.2rem)` ≈ 23px, which is still wrong. Every one of these expressions must be rewritten to a flat value from the three-step scale.
 
-`workbench-*` spacing classes (68 usages across 19 files) and `type-*` classes (22 usages across 11 files) are semantic. They are redefined centrally; call sites are untouched. This is why the migration is a token-layer change rather than a rewrite of 141 component files.
+These sites are not confined to `components/ui/`. They also appear in four page files that no other row in this table covers: `app/(app)/history/page.tsx:91`, `app/(app)/community/page.tsx:51`, `app/(auth)/login/page.tsx:16`, and `app/(auth)/register/page.tsx:16`.
+
+### 9.3 What does not change — and what only looks like it
+
+`type-*` classes (**76 usages across 22 files**) are semantic. They are redefined centrally in `utilities.css` per §3.3 and every call site is untouched.
+
+`workbench-*` is not one thing, and must not be counted as one. Of its 68 matches:
+
+| Group | Count | Status |
+| --- | --- | --- |
+| Spacing utilities — `workbench-pad-*`, `workbench-gap-*` | 25 | **Untouched.** Redefined centrally. |
+| `WorkbenchSection` component references | 15 | **Untouched.** Restyled inside the component. |
+| Glass surface colour tokens — `bg-workbench-panel` (8), `border-workbench-divider` (8), `bg-workbench-shell` (4), `bg-workbench-rail` (4) | 24 | **Must change.** These name surfaces this system removes. |
+| Inline `--workbench-divider` references | 4 | **Must change.** Same reason. |
+
+So the migration is a token-layer change for the spacing and type vocabularies, but the 28 surface-token call sites are real per-site edits and belong in the §9.2 budget rather than here. Counting all 68 as "semantic, untouched" understates the work.
 
 ---
 
@@ -309,9 +360,9 @@ Measured on the current branch:
 
 `PRD.md` §7.2 requires keyboard navigability, screen-reader support, and contrast compliance.
 
-- Every colour pair in §2 is stated with its measured ratio; all meet WCAG AA, most meet AAA.
+- Every colour pair in §2.1 and §2.2 is stated with its measured ratio, and **every composition those inks actually form is measured separately in §2.5**. Compliance is claimed from §2.5, not from the palette tables — an ink that clears AA against the bare ground can still fail on a tinted row or inside a filled stamp, and in an earlier draft of this system two of them did.
 - **This change fixes two existing defects**, both measured on the current branch:
-  - `--muted-foreground` (`#667685`) measures **3.78 : 1** on `--background` and **4.21 : 1** on `--card`. Both fail AA. `--ink-muted` (`#67635c`) measures **4.87 : 1** and passes.
+  - `--muted-foreground` (`#667685`) measures **3.78 : 1** on `--background` and **4.21 : 1** on `--card`. Both fail AA. `--ink-muted` (`#615d56`) measures **5.34 : 1** on the page and **4.87 : 1** in its worst composition, and passes in both.
   - `--success` (`#4d8f79`) measures **3.08 : 1** on `--background`, a clear AA failure. This system removes the success token entirely (§2.3), so the defect is designed out rather than retuned.
 
   Together these close the open `BACKLOG.md` item on insufficient contrast for small text and auxiliary colours, including the note that `muted` and `success` both fail on light grounds.
@@ -344,4 +395,4 @@ These are deliberately **not** decided here and belong to implementation plannin
 | Surface | Flat. No shadow, no blur, no gradient. 1px rules, 3–6px radii |
 | Structure | Separate with rules, not cards |
 | Motion | State change, not movement. ≤ 300ms |
-| Voice | Dual personality bound to theme; humour targets bureaucracy, never the user |
+| Voice | Dual personality bound to the *resolved* theme, Adaptive included; humour targets bureaucracy, never the user |
