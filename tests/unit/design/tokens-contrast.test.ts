@@ -66,3 +66,47 @@ describe('system invariants', () => {
         expect(keys.some((k) => k.startsWith('--shadow'))).toBe(false)
     })
 })
+
+/**
+ * The two-layer token scheme rests on two rules that were, until now, recorded
+ * only in comments: colour lives in the nine source tokens, everything else is
+ * a `var()` alias; and `.dark` restates only those nine. Break either and the
+ * system quietly reverts to two hand-maintained palettes — which the contrast
+ * assertions above would not catch, because both palettes could still be
+ * individually compliant. These check the shape, not the values.
+ */
+const SOURCE_TOKENS = [
+    '--paper',
+    '--paper-raised',
+    '--paper-band',
+    '--rule',
+    '--ink-muted',
+    '--ink',
+    '--ink-open',
+    '--ink-open-wash',
+    '--ink-danger',
+]
+
+describe('token architecture', () => {
+    const literalColour = /^(#|rgba?\()/
+
+    it('declares literal colour only in the source tokens', () => {
+        const offenders = Object.entries(light)
+            .filter(([name]) => !SOURCE_TOKENS.includes(name))
+            .filter(([, value]) => literalColour.test(value))
+            .map(([name, value]) => `${name}: ${value}`)
+
+        expect(offenders).toEqual([])
+    })
+
+    it('restates only the source tokens in the dark theme', () => {
+        expect(Object.keys(dark).sort()).toEqual([...SOURCE_TOKENS].sort())
+    })
+
+    it('keeps every source token defined in both themes', () => {
+        for (const name of SOURCE_TOKENS) {
+            expect(light, `light is missing ${name}`).toHaveProperty(name)
+            expect(dark, `dark is missing ${name}`).toHaveProperty(name)
+        }
+    })
+})

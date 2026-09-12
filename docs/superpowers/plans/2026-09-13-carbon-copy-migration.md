@@ -28,6 +28,20 @@ Without it `npx tsc --noEmit` reports 45 errors across `app/api/**`, `lib/auth-u
 
 This matters more than it looks: the typecheck gate below is worthless against a 45-error baseline, because a genuine type error introduced by this migration would be indistinguishable from the noise.
 
+## Prerequisite: Supabase env vars for `npm run build`
+
+Several tasks in this plan use `npm run build` as a gate, because it is the only check that resolves fonts, Tailwind class generation and CSS imports — lint, tsc and the unit suite are all blind to those. But the build fails at static prerender with `Error: Missing Supabase credentials` unless credentials are present, and this worktree has only `.env.example`.
+
+Supply placeholders for the gate to run:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://placeholder.supabase.co \
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=placeholder \
+npm run build
+```
+
+This is a pre-existing worktree gap, not something this migration introduced. It only matters because this plan promotes `build` to a gate.
+
 ## Ground rules for every task
 
 - Run `npm run lint` and `npx tsc --noEmit` before each commit. Both must be **completely clean** — the baseline is zero, so any error is yours.
