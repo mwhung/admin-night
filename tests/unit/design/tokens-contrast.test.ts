@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest'
 
 import { composite, contrastRatio, extractBlock, parseTokens, type TokenMap } from './contrast-utils'
 
+// The stricter normal-text WCAG AA threshold (4.5:1) is applied uniformly to every
+// composition, including large-text stamps — deliberately not taking the 3:1 large-text
+// allowance, so this is not an oversight.
 const WCAG_AA = 4.5
 
 const css = readFileSync(resolve(process.cwd(), 'app/styles/tokens.css'), 'utf8')
@@ -58,7 +61,8 @@ describe('system invariants', () => {
         expect(Object.keys(dark).some((k) => k.includes('success'))).toBe(false)
     })
 
-    it('defines no shadow tokens', () => {
-        expect(Object.keys(light).some((k) => k.startsWith('--shadow'))).toBe(false)
+    it('defines no shadow tokens in either theme', () => {
+        const keys = [...Object.keys(light), ...Object.keys(dark)]
+        expect(keys.some((k) => k.startsWith('--shadow'))).toBe(false)
     })
 })

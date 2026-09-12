@@ -21,18 +21,20 @@ export function extractBlock(css: string, selector: string): string {
     throw new Error(`unbalanced braces after: ${selector}`)
 }
 
-/** Collects `--name: value;` declarations from a block body. */
+/** Collects `--name: value;` declarations from a block body, ignoring comments. */
 export function parseTokens(block: string): TokenMap {
     const tokens: TokenMap = {}
+    const withoutComments = block.replace(/\/\*[\s\S]*?\*\//g, '')
     const declaration = /(--[\w-]+)\s*:\s*([^;]+);/g
 
     let match: RegExpExecArray | null
-    while ((match = declaration.exec(block)) !== null) {
+    while ((match = declaration.exec(withoutComments)) !== null) {
         tokens[match[1]] = match[2].trim()
     }
     return tokens
 }
 
+/** Parses `#rrggbb` or comma-syntax `rgb()` / `rgba()` only — no percentages, no space syntax. */
 export function parseColor(value: string): Rgba {
     const hex = value.match(/^#([0-9a-fA-F]{6})$/)
     if (hex) {
@@ -42,9 +44,17 @@ export function parseColor(value: string): Rgba {
 
     const fn = value.match(/^rgba?\(([^)]+)\)$/i)
     if (fn) {
-        const parts = fn[1].split(',').map((part) => Number.parseFloat(part.trim()))
+        const rawParts = fn[1].split(',').map((part) => part.trim())
+        if (rawParts.some((part) => part.includes('%'))) {
+            throw new Error(`unsupported colour format: ${value}`)
+        }
+
+        const parts = rawParts.map((part) => Number.parseFloat(part))
         if (parts.length < 3 || parts.some(Number.isNaN)) {
             throw new Error(`unparseable colour: ${value}`)
+        }
+        if (parts.slice(0, 3).some((channel) => channel < 0 || channel > 255)) {
+            throw new Error(`unsupported colour format: ${value}`)
         }
         return { r: parts[0], g: parts[1], b: parts[2], a: parts[3] ?? 1 }
     }
