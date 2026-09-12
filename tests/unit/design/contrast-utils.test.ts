@@ -31,17 +31,28 @@ describe('composite', () => {
     })
 })
 
+/**
+ * `toBeCloseTo(x, n)` passes within 10^-n / 2, so how much margin an assertion
+ * has depends on where the true value happens to round — 5.342026 uses 5% of
+ * the band at 3 digits while 5.045335 uses 67%. These anchors exist to catch a
+ * broken formula, which would be wrong by far more than a hundredth, so assert
+ * an explicit tolerance instead of inheriting a rounding artefact.
+ */
+function expectRatio(actual: number, expected: number): void {
+    expect(Math.abs(actual - expected)).toBeLessThan(0.01)
+}
+
 describe('contrastRatio', () => {
     it('matches a known-good ratio for muted ink on page', () => {
-        expect(contrastRatio('#eae8e2', '#615d56')).toBeCloseTo(5.34, 2)
+        expectRatio(contrastRatio('#eae8e2', '#615d56'), 5.342)
     })
 
     it('matches a known-good ratio for dark-theme ink', () => {
-        expect(contrastRatio('#2a2830', '#9997a0')).toBeCloseTo(5.05, 2)
+        expectRatio(contrastRatio('#2a2830', '#9997a0'), 5.045)
     })
 
     it('matches the maximum ratio for black on white', () => {
-        expect(contrastRatio('#ffffff', '#000000')).toBeCloseTo(21, 2)
+        expectRatio(contrastRatio('#ffffff', '#000000'), 21)
     })
 
     it('is symmetric', () => {
@@ -55,5 +66,13 @@ describe('contrastRatio', () => {
 describe('parseColor', () => {
     it('rejects percentage rgb() components instead of silently misreading them', () => {
         expect(() => parseColor('rgb(50% 20% 10%)')).toThrow('unsupported colour format: rgb(50% 20% 10%)')
+    })
+
+    it('rejects comma-syntax percentages too', () => {
+        expect(() => parseColor('rgb(50%, 20%, 10%)')).toThrow('unsupported colour format: rgb(50%, 20%, 10%)')
+    })
+
+    it('rejects an out-of-range alpha rather than compositing with it', () => {
+        expect(() => parseColor('rgba(0, 0, 0, 2)')).toThrow('unsupported colour format: rgba(0, 0, 0, 2)')
     })
 })

@@ -56,7 +56,12 @@ export function parseColor(value: string): Rgba {
         if (parts.slice(0, 3).some((channel) => channel < 0 || channel > 255)) {
             throw new Error(`unsupported colour format: ${value}`)
         }
-        return { r: parts[0], g: parts[1], b: parts[2], a: parts[3] ?? 1 }
+
+        const alpha = parts[3] ?? 1
+        if (alpha < 0 || alpha > 1) {
+            throw new Error(`unsupported colour format: ${value}`)
+        }
+        return { r: parts[0], g: parts[1], b: parts[2], a: alpha }
     }
 
     throw new Error(`unsupported colour format: ${value}`)
