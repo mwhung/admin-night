@@ -43,6 +43,7 @@ This matters more than it looks: the typecheck gate below is worthless against a
 | --- | --- |
 | `tests/unit/design/contrast-utils.ts` | Pure colour maths: parse CSS tokens, alpha-composite, WCAG ratio |
 | `tests/unit/design/tokens-contrast.test.ts` | Asserts spec §2.5 composite table against the real `tokens.css` |
+| `tests/unit/design/contrast-utils.test.ts` | Direct coverage of the colour maths against known-good values |
 | `components/ui/stamp.tsx` | The Stamp component — sole carrier of task state |
 | `tests/unit/ui/stamp.test.tsx` | State→label mapping and open/filed variant |
 | `lib/copy/voice.ts` | Dual-voice copy dictionary + resolver + `useVoice` hook |
@@ -103,18 +104,22 @@ export function extractBlock(css: string, selector: string): string {
     throw new Error(`unbalanced braces after: ${selector}`)
 }
 
-/** Collects `--name: value;` declarations from a block body. */
+/** Collects `--name: value;` declarations from a block body, ignoring comments. */
 export function parseTokens(block: string): TokenMap {
     const tokens: TokenMap = {}
+    // A token file mid-rewrite will contain commented-out declarations.
+    // Without this, the guard would validate against a dead value.
+    const withoutComments = block.replace(/\/\*[\s\S]*?\*\//g, '')
     const declaration = /(--[\w-]+)\s*:\s*([^;]+);/g
 
     let match: RegExpExecArray | null
-    while ((match = declaration.exec(block)) !== null) {
+    while ((match = declaration.exec(withoutComments)) !== null) {
         tokens[match[1]] = match[2].trim()
     }
     return tokens
 }
 
+/** Accepts `#rrggbb` and comma-syntax `rgb()` / `rgba()` only. */
 export function parseColor(value: string): Rgba {
     const hex = value.match(/^#([0-9a-fA-F]{6})$/)
     if (hex) {
@@ -124,7 +129,13 @@ export function parseColor(value: string): Rgba {
 
     const fn = value.match(/^rgba?\(([^)]+)\)$/i)
     if (fn) {
-        const parts = fn[1].split(',').map((part) => Number.parseFloat(part.trim()))
+        const rawParts = fn[1].split(',')
+        // Number.parseFloat('50%') returns 50, not 127.5. Percentage syntax is
+        // legal CSS, so reject it loudly rather than compute a wrong ratio.
+        if (rawParts.some((part) => part.includes('%'))) {
+            throw new Error(`unsupported colour format: ${value}`)
+        }
+        const parts = rawParts.map((part) => Number.parseFloat(part.trim()))
         if (parts.length < 3 || parts.some(Number.isNaN)) {
             throw new Error(`unparseable colour: ${value}`)
         }
@@ -177,6 +188,8 @@ import { describe, expect, it } from 'vitest'
 
 import { composite, contrastRatio, extractBlock, parseTokens, type TokenMap } from './contrast-utils'
 
+// Normal-text threshold, applied uniformly on purpose. Large text is
+// allowed 3:1 by WCAG; this guard deliberately does not take that break.
 const WCAG_AA = 4.5
 
 const css = readFileSync(resolve(process.cwd(), 'app/styles/tokens.css'), 'utf8')
@@ -231,8 +244,9 @@ describe('system invariants', () => {
         expect(Object.keys(dark).some((k) => k.includes('success'))).toBe(false)
     })
 
-    it('defines no shadow tokens', () => {
-        expect(Object.keys(light).some((k) => k.startsWith('--shadow'))).toBe(false)
+    it('defines no shadow tokens in either theme', () => {
+        const keys = [...Object.keys(light), ...Object.keys(dark)]
+        expect(keys.some((k) => k.startsWith('--shadow'))).toBe(false)
     })
 })
 ```
@@ -243,7 +257,62 @@ Run: `npx vitest run tests/unit/design/tokens-contrast.test.ts`
 
 Expected: FAIL. `tokens.css` has no `--paper` token yet, so `token()` throws `missing token: --paper`. The `no success colour` and `no shadow tokens` invariants also fail, because the current file defines `--success` and `--shadow-soft`.
 
-- [ ] **Step 4: Commit the failing guard**
+- [ ] **Step 4: Give the colour maths direct coverage**
+
+The suite above only exercises the maths through `tokens.css`. If someone later "optimises" the luminance curve, nothing would catch it. Create `tests/unit/design/contrast-utils.test.ts` asserting these independently verified values:
+
+```ts
+import { describe, expect, it } from 'vitest'
+
+import { composite, contrastRatio, parseColor, parseTokens } from './contrast-utils'
+
+describe('composite()', () => {
+    it('flattens the open-row wash onto paper', () => {
+        expect(composite('#eae8e2', 'rgba(90, 82, 116, 0.07)')).toBe('#e0deda')
+    })
+
+    it('flattens the banded-row tint onto paper', () => {
+        expect(composite('#eae8e2', 'rgba(30, 28, 26, 0.035)')).toBe('#e3e1db')
+    })
+})
+
+describe('contrastRatio()', () => {
+    it('returns 21 for black on white', () => {
+        expect(contrastRatio('#ffffff', '#000000')).toBeCloseTo(21, 2)
+    })
+
+    it('is symmetric', () => {
+        expect(contrastRatio('#eae8e2', '#615d56')).toBe(contrastRatio('#615d56', '#eae8e2'))
+    })
+
+    it('matches the verified light muted ratio', () => {
+        expect(contrastRatio('#eae8e2', '#615d56')).toBeCloseTo(5.34, 2)
+    })
+
+    it('matches the verified dark filed-stamp ratio', () => {
+        expect(contrastRatio('#2a2830', '#9997a0')).toBeCloseTo(5.05, 2)
+    })
+})
+
+describe('parseTokens()', () => {
+    it('ignores commented-out declarations', () => {
+        const tokens = parseTokens('/* --dead: #445566; */ --live: #123456;')
+        expect(tokens['--dead']).toBeUndefined()
+        expect(tokens['--live']).toBe('#123456')
+    })
+})
+
+describe('parseColor()', () => {
+    it('rejects percentage syntax rather than miscomputing it', () => {
+        expect(() => parseColor('rgb(50% 20% 10%)')).toThrow(/unsupported colour format/)
+    })
+})
+```
+
+Run: `npx vitest run tests/unit/design/contrast-utils.test.ts`
+Expected: PASS. Unlike `tokens-contrast.test.ts`, this file must be green immediately — it does not depend on the new palette.
+
+- [ ] **Step 5: Commit the failing guard**
 
 ```bash
 git add tests/unit/design/
