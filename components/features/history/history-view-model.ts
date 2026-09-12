@@ -1,5 +1,5 @@
 import type {
-    FastestTripleReleaseSession,
+    ClearedNightSession,
     HistoryStats,
     PeakSessionWindow,
     TaskTypeBreakdownItem,
@@ -22,7 +22,7 @@ const EMPTY_HISTORY_STATS: HistoryStats = {
         cumulativeOthersPresent: 0,
         maxParticipantsInSession: 0,
     },
-    fastestTripleReleaseSession: null,
+    clearedNightSession: null,
 }
 
 export function getHistoryStatsData(stats: HistoryStats | null): HistoryStats {
@@ -80,12 +80,14 @@ export function getTaskTypeBarWidth(count: number, maxCount: number): number {
     return Math.max(8, Math.round((count / maxCount) * 100))
 }
 
-export function formatFastestTripleRelease(
-    fastestTripleReleaseSession: FastestTripleReleaseSession | null
+export function formatClearedNight(
+    clearedNightSession: ClearedNightSession | null
 ): string {
-    if (!fastestTripleReleaseSession) {
-        return 'No three-task release sprint recorded yet.'
+    if (!clearedNightSession) {
+        return '—'
     }
 
-    return `${fastestTripleReleaseSession.durationMinutes} mins`
+    const { resolvedTaskCount } = clearedNightSession
+
+    return `${resolvedTaskCount} ${resolvedTaskCount === 1 ? 'task' : 'tasks'}`
 }

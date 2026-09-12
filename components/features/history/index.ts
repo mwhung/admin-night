@@ -6,7 +6,7 @@ export { QuietMarkersSection } from './sections/quiet-markers-section'
 export { FourWeekActivitySection } from './sections/four-week-activity-section'
 export { SessionLogSection } from './sections/session-log-section'
 export { OpenLoopsSection } from './sections/open-loops-section'
-export { RapidTripleReleaseSection } from './sections/rapid-triple-release-section'
+export { ClearedNightSection } from './sections/cleared-night-section'
 export { TaskTypeAccumulationSection } from './sections/task-type-accumulation-section'
 export {
     buildHistoryCalendarDays,

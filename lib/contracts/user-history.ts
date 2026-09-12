@@ -24,7 +24,7 @@ export interface HistoryStats {
     peakSessionWindow: PeakSessionWindow | null
     resolvedTaskTypeBreakdown: TaskTypeBreakdownItem[]
     collaborationEnergy: CollaborationEnergy
-    fastestTripleReleaseSession: FastestTripleReleaseSession | null
+    clearedNightSession: ClearedNightSession | null
 }
 
 export interface PeakSessionWindow {
@@ -44,10 +44,14 @@ export interface CollaborationEnergy {
     maxParticipantsInSession: number
 }
 
-export interface FastestTripleReleaseSession {
+/**
+ * The most recent session that closed more than one task.
+ * Recollection, not a record: no duration, no ranking, no personal best.
+ * See PRD.md 8.1 and 11.1.1.
+ */
+export interface ClearedNightSession {
     sessionId: string
     date: string
-    durationMinutes: number
     resolvedTaskCount: number
 }
 

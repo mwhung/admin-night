@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db"
 import type { TaskState } from "@prisma/client"
 import type {
     CollaborationEnergy,
-    FastestTripleReleaseSession,
+    ClearedNightSession,
     HistoryGroup,
     HistoryPagination,
     HistoryResponse,
@@ -260,11 +260,22 @@ function buildCollaborationEnergy(
     }
 }
 
-function buildFastestTripleReleaseSession(
+/**
+ * Minimum tasks closed for a session to be recalled.
+ * A display threshold only — never surfaced to the user as a goal (PRD.md 8.1).
+ */
+const CLEARED_NIGHT_MIN_TASKS = 2
+
+/**
+ * Picks the most recent qualifying session, not the fastest one.
+ * Recollection, not a personal record (PRD.md 11.1.1).
+ */
+function buildClearedNightSession(
     participations: SessionInsightRow[],
     resolvedTaskById: Map<string, Date>,
-): FastestTripleReleaseSession | null {
-    let fastestSession: FastestTripleReleaseSession | null = null
+): ClearedNightSession | null {
+    let clearedNight: ClearedNightSession | null = null
+    let clearedNightJoinedAt: Date | null = null
 
     for (const participation of participations) {
         if (!participation.leftAt) {
@@ -285,39 +296,23 @@ function buildFastestTripleReleaseSession(
             }
         }
 
-        if (resolvedTaskCount < 3) {
+        if (resolvedTaskCount < CLEARED_NIGHT_MIN_TASKS) {
             continue
         }
 
-        const durationMinutes = Math.max(
-            0,
-            Math.round((participation.leftAt.getTime() - participation.joinedAt.getTime()) / (1000 * 60))
-        )
-
-        if (!fastestSession || durationMinutes < fastestSession.durationMinutes) {
-            fastestSession = {
-                sessionId: participation.sessionId,
-                date: participation.joinedAt.toISOString(),
-                durationMinutes,
-                resolvedTaskCount,
-            }
+        if (clearedNightJoinedAt && participation.joinedAt <= clearedNightJoinedAt) {
             continue
         }
 
-        if (
-            durationMinutes === fastestSession.durationMinutes
-            && resolvedTaskCount > fastestSession.resolvedTaskCount
-        ) {
-            fastestSession = {
-                sessionId: participation.sessionId,
-                date: participation.joinedAt.toISOString(),
-                durationMinutes,
-                resolvedTaskCount,
-            }
+        clearedNightJoinedAt = participation.joinedAt
+        clearedNight = {
+            sessionId: participation.sessionId,
+            date: participation.joinedAt.toISOString(),
+            resolvedTaskCount,
         }
     }
 
-    return fastestSession
+    return clearedNight
 }
 
 function buildTotalFocusSeconds(participations: SessionInsightRow[]): number {
@@ -579,7 +574,7 @@ export async function GET(request: NextRequest) {
                     allInsightParticipations,
                     sessionPresenceBySessionId
                 ),
-                fastestTripleReleaseSession: buildFastestTripleReleaseSession(
+                clearedNightSession: buildClearedNightSession(
                     allInsightParticipations,
                     resolvedTaskById
                 ),

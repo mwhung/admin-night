@@ -11,7 +11,7 @@ import {
     OpenLoopsSection,
     ProgressNoteSection,
     QuietMarkersSection,
-    RapidTripleReleaseSection,
+    ClearedNightSection,
     SessionLogSection,
     TaskTypeAccumulationSection,
     buildHistoryCalendarDays,
@@ -139,8 +139,8 @@ export default function HistoryPage() {
                                 delay={0.02}
                             />
 
-                            <RapidTripleReleaseSection
-                                fastestTripleReleaseSession={statsData.fastestTripleReleaseSession}
+                            <ClearedNightSection
+                                clearedNightSession={statsData.clearedNightSession}
                                 delay={0.04}
                             />
 

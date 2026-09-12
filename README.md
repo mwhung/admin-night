@@ -1,3 +1,28 @@
+# Admin Night
+
+**A nightly ritual for brains that stall.**
+
+Shared time for the boring, dreaded life-admin tasks — reimbursements, forms, the unopened mail, the email you've been avoiding. With company, and without being watched.
+
+It comes from a real behavior: a few friends agree to meet at a café and each grind through their own admin. Nobody helps anybody. Being in the same room is the whole mechanism.
+
+Admin Night is not a productivity tool, a focus app, or an accountability tool. It does not optimize output; it reduces the cost of starting.
+
+### Documentation
+
+| Document | Purpose |
+|---|---|
+| [`docs/strategy/POSITIONING.v1.0.0.md`](docs/strategy/POSITIONING.v1.0.0.md) | Positioning, target user, excluded paths. Source of truth for *why*. |
+| [`PRD.md`](PRD.md) | Product requirements |
+| [`docs/design/voice-and-tone.md`](docs/design/voice-and-tone.md) | Governs all user-facing copy |
+| [`docs/prd/features/`](docs/prd/features/) | Feature-level PRDs |
+| [`BACKLOG.md`](BACKLOG.md) | Quick inbox for bugs and ideas |
+| [`AGENTS.md`](AGENTS.md) | Agent working rules |
+
+---
+
+## Development
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
