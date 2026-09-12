@@ -1195,7 +1195,7 @@ git commit -m "refactor(style): replace radius calc offsets with flat scale"
 
 **How this list was built — do not shorten it.** An earlier draft of this plan listed only the files containing `backdrop-blur`, on the mistaken assumption that the `bg-gradient`, `rounded-2xl` and `shadow-[` sites were a subset of those. They are not: eleven files carry one of the other patterns without carrying `backdrop-blur`. The list below is the true union of all four patterns, minus the five `components/ui/` files that Tasks 7 and 10 already own.
 
-**Files (22):**
+**Files (23):**
 
 ```
 app/(app)/sessions/[sessionId]/loading.tsx
@@ -1215,6 +1215,7 @@ components/features/session/active-session-view.tsx
 components/features/session/admin-mode-workflow.tsx
 components/features/session/hourglass-timer.tsx
 components/features/session/intent-wall.tsx
+components/features/session/participant-count.tsx
 components/features/session/session-pause-bubble.tsx
 components/features/session/timer-logic/timer.tsx
 components/features/session/youtube-player.tsx
@@ -1263,6 +1264,25 @@ Verify afterwards that the token is truly gone: `grep -rn "background-warm" app 
 
 Leave `rounded-full` alone on presence dots and avatars — those are circles by intent, not by styling drift.
 
+- [ ] **Step 1b: Retire the deleted success colour**
+
+Spec §2.3 removes the success colour outright — completion desaturates rather than turning green — and Task 2 deleted `--success`, `--success-foreground` and their `--color-*` entries. But 24 call sites still reference it, and **no task previously covered them**. Because `--color-success` no longer exists, `bg-success` / `text-success` / `border-success` now generate no CSS at all — these are not falling back to a colour, they are rendering as nothing. Lint, tsc and the unit suite are all blind to it.
+
+| File | Sites |
+| --- | --- |
+| `components/features/session/task-checklist.tsx` | 9 |
+| `components/features/session/admin-mode-workflow.tsx` | 7 |
+| `components/ui/button.tsx` | 4 |
+| `app/(app)/settings/account/page.tsx` | 3 |
+| `components/features/session/participant-count.tsx` | 1 |
+
+Two replacement rules, from spec §2.3:
+
+1. **Completion / success states → `--ink-muted`.** Finishing something removes emphasis rather than adding it, so a completed item desaturates to the muted ink. Never `--ink-open`: that colour means *unfinished*, and putting it on a completed thing inverts the system's only semantic.
+2. **Live presence indicators → `--ink` when live, `--ink-muted` when not.** `participant-count.tsx:48` uses `bg-success` for a connected-status dot. Presence is not completion and not "unfinished", so it takes neither the muted-completion treatment nor the open ink — a live dot is simply solid ink, a dormant one is muted.
+
+`components/ui/button.tsx` is otherwise owned by Task 10; fix only its `success` classes here and leave its radii and shadows to that task.
+
 - [ ] **Step 2: Verify the patterns are gone**
 
 ```bash
@@ -1270,9 +1290,11 @@ grep -rn "backdrop-blur\|backdrop-saturate\|supports-\[backdrop-filter\]" app co
 grep -rn "bg-gradient" app components
 grep -rn "rounded-2xl\|rounded-3xl" app components
 grep -rn "shadow-\[" app components
+grep -rnE "(bg|text|border|ring)-success" app components
+grep -rn "background-warm" app components lib
 ```
 
-Expected: no output from any of the four.
+Expected: no output from any of the six.
 
 - [ ] **Step 3: Lint, typecheck, unit tests**
 
@@ -1731,6 +1753,6 @@ git commit -m "docs: close accessibility backlog items resolved by Carbon Copy"
 - [ ] `npm run lint` and `npx tsc --noEmit` clean
 - [ ] `npx playwright test` green with regenerated baselines
 - [ ] These greps all return nothing across `app/` and `components/`:
-      `backdrop-blur`, `bg-gradient`, `shadow-[`, `rounded-2xl`, `rounded-3xl`, `calc(var(--radius)`, `surface-elevated`, `workbench-divider`, `animate-breathe`, `animate-float`
+      `backdrop-blur`, `bg-gradient`, `shadow-[`, `rounded-2xl`, `rounded-3xl`, `calc(var(--radius)`, `surface-elevated`, `workbench-divider`, `animate-breathe`, `animate-float`, `-success`, `background-warm`
 - [ ] No `--success` token anywhere in `app/styles/`
 - [ ] Manual pass in Task 17 complete in both themes
