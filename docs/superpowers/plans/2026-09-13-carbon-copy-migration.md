@@ -1209,7 +1209,7 @@ git commit -m "refactor(style): replace radius calc offsets with flat scale"
 
 **How this list was built — do not shorten it.** An earlier draft of this plan listed only the files containing `backdrop-blur`, on the mistaken assumption that the `bg-gradient`, `rounded-2xl` and `shadow-[` sites were a subset of those. They are not: eleven files carry one of the other patterns without carrying `backdrop-blur`. The list below is the true union of all four patterns, minus the five `components/ui/` files that Tasks 7 and 10 already own.
 
-**Files (23):**
+**Files (26):**
 
 ```
 app/(app)/sessions/[sessionId]/loading.tsx
@@ -1223,6 +1223,8 @@ components/features/achievements/session-summary.tsx
 components/features/auth/auth-form.tsx
 components/features/auth/guest-placeholder.tsx
 components/features/community/collective-exhale.tsx
+components/features/community/completion-feed.tsx
+components/features/community/deadpan-facts.tsx
 components/features/community/milestone-progress.tsx
 components/features/history/sections/quiet-markers-section.tsx
 components/features/session/active-session-view.tsx
@@ -1235,6 +1237,7 @@ components/features/session/timer-logic/timer.tsx
 components/features/session/youtube-player.tsx
 components/layout/navigation/floating-nav.tsx
 components/layout/navigation/site-header.tsx
+components/ui/typography.tsx
 ```
 
 `components/ui/card-layouts.ts`, `card.tsx`, `input.tsx`, `badge.tsx` and `button.tsx` are handled in Tasks 7 and 10 — do not touch them here.
@@ -1297,6 +1300,31 @@ Two replacement rules, from spec §2.3:
 
 `components/ui/button.tsx` is otherwise owned by Task 10; fix only its `success` classes here and leave its radii and shadows to that task.
 
+- [ ] **Step 1c: Retire weight 700**
+
+The type scale in spec §3.3 uses only 400 and 500; §5.1 adds 600 for the pressed dark-theme stamp. **Weight 700 does not exist in this system.** Task 3 accordingly loaded IBM Plex Sans at 400/500/600 and IBM Plex Mono at 400/500.
+
+Fourteen `font-bold` call sites survive across nine files. They are not a font-loading mistake — they are old styling the migration is supposed to remove. Left alone they degrade silently: when a requested weight has no matching `@font-face` and the family has other usable faces, the browser does not synthesise a bold, it substitutes the nearest declared weight. So every one of these renders lighter than its author intended, most visibly on the session timer digits, and nothing in lint, tsc or the unit suite says a word.
+
+Replace `font-bold` with `font-medium` (500) at every site:
+
+| File | Sites |
+| --- | --- |
+| `components/features/session/admin-mode-workflow.tsx` | 6 |
+| `components/features/community/collective-exhale.tsx` | 1 |
+| `components/features/session/active-session-view.tsx` | 1 |
+| `components/features/session/intent-wall.tsx` | 1 |
+| `components/features/session/participant-count.tsx` | 1 |
+| `components/features/session/timer-logic/session-timer.tsx` | 1 |
+| `components/features/session/timer-logic/timer.tsx` | 1 |
+| `components/layout/navigation/site-header.tsx` | 1 |
+
+Do not promote them to `font-semibold`: 600 is the pressed stamp's weight, and keeping the ladder at 400 / 500 / 600-for-stamps is what stops the scale drifting back open.
+
+`font-semibold` on the **sans** family is fine — 600 is loaded. But `components/ui/typography.tsx:15` applies `font-mono text-sm font-semibold`, and Plex Mono has no 600 face. Change that one to `font-medium`.
+
+The timer files also appear in Task 16, which sets their type size. Here you only change the weight class.
+
 - [ ] **Step 2: Verify the patterns are gone**
 
 ```bash
@@ -1306,9 +1334,10 @@ grep -rn "rounded-2xl\|rounded-3xl" app components
 grep -rn "shadow-\[" app components
 grep -rnE "(bg|text|border|ring)-success" app components
 grep -rn "background-warm" app components lib
+grep -rn "font-bold" app components
 ```
 
-Expected: no output from any of the six.
+Expected: no output from any of the seven.
 
 - [ ] **Step 3: Lint, typecheck, unit tests**
 
@@ -1767,6 +1796,6 @@ git commit -m "docs: close accessibility backlog items resolved by Carbon Copy"
 - [ ] `npm run lint` and `npx tsc --noEmit` clean
 - [ ] `npx playwright test` green with regenerated baselines
 - [ ] These greps all return nothing across `app/` and `components/`:
-      `backdrop-blur`, `bg-gradient`, `shadow-[`, `rounded-2xl`, `rounded-3xl`, `calc(var(--radius)`, `surface-elevated`, `workbench-divider`, `animate-breathe`, `animate-float`, `-success`, `background-warm`
+      `backdrop-blur`, `bg-gradient`, `shadow-[`, `rounded-2xl`, `rounded-3xl`, `calc(var(--radius)`, `surface-elevated`, `workbench-divider`, `animate-breathe`, `animate-float`, `-success`, `background-warm`, `font-bold`
 - [ ] No `--success` token anywhere in `app/styles/`
 - [ ] Manual pass in Task 17 complete in both themes
