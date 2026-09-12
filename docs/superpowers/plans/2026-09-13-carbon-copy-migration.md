@@ -16,9 +16,21 @@
 - Layout tokens: `docs/design/layout-token-architecture.md` — **unchanged by this work.** Do not touch `--layout-*` or `--space-workbench-*`.
 - Repo conventions: `AGENTS.md`. Code and tests in English. Reuse existing components before adding files.
 
+## Prerequisite: generate the Prisma client
+
+**Do this once, before Task 1, in every fresh worktree.**
+
+```bash
+npx prisma generate
+```
+
+Without it `npx tsc --noEmit` reports 45 errors across `app/api/**`, `lib/auth-utils.ts`, `lib/db.ts` and `prisma/seed.ts` — `Module '"@prisma/client"' has no exported member 'Prisma'` plus cascading implicit-`any` parameters on Prisma callbacks. None of them are real; they are all the un-generated client. After generating, tsc reports **0 errors**.
+
+This matters more than it looks: the typecheck gate below is worthless against a 45-error baseline, because a genuine type error introduced by this migration would be indistinguishable from the noise.
+
 ## Ground rules for every task
 
-- Run `npm run lint` and `npx tsc --noEmit` before each commit.
+- Run `npm run lint` and `npx tsc --noEmit` before each commit. Both must be **completely clean** — the baseline is zero, so any error is yours.
 - Never touch `--layout-*` or `--space-workbench-*` spacing tokens.
 - Never introduce a colour that is not in spec §2.1/§2.2.
 - Commit at the end of every task. Small commits.
