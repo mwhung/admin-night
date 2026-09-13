@@ -10,11 +10,55 @@
 
 ---
 
+## Progress
+
+Updated 2026-09-13. Branch `mwhung/ui-aesthetic-style`, worktree `/Users/minweih/orca/workspaces/admin_night/ui-aesthetic-style`.
+
+| Task | State | Commit |
+| --- | --- | --- |
+| Prereq — `npx prisma generate` | ✅ done (worktree-local, redo in a fresh worktree) | — |
+| 1 — Contrast guard | ✅ done, both reviews passed | `e463ce9` |
+| 2 — Rewrite the palette | ✅ done, both reviews passed | `8c4063d` |
+| 3 — Swap the typefaces | ✅ done, review passed | `873d491` |
+| 4 — Flatten the page ground | ✅ done, review passed | `356d982` |
+| 5–18 | ⬜ not started | — |
+
+Extra hardening landed beyond the original plan: `0e96d9c` adds three token-architecture shape invariants (see §9.4).
+
+**Gates are green and the baseline is genuinely zero:** `npx vitest run` 105 passing, `npm run lint` clean, `npx tsc --noEmit` 0 errors.
+
+**Outstanding violations of the spec's own bans** — these are the Definition of Done greps, run against `app/` and `components/` today. They are expected at this stage; Tasks 11–13 and 16 remove them. Use these numbers to confirm progress:
+
+| Pattern | Remaining | Removed by |
+| --- | --- | --- |
+| `shadow-[` | 33 | Tasks 10, 12 |
+| `surface-elevated` / `workbench-divider` | 32 | Task 13 |
+| `backdrop-blur` | 29 | Tasks 10, 12 |
+| `bg-gradient` | 24 | Task 12 |
+| `(bg\|text\|border\|ring)-success` | 24 | Task 12 step 1b |
+| `calc(var(--radius)` | 20 | Tasks 7, 10, 11 |
+| `rounded-2xl` / `rounded-3xl` | 14 | Tasks 10, 12 |
+| `font-bold` | 13 | Task 12 step 1c |
+| `background-warm` | 3 | Task 12 |
+| `animate-breathe` / `animate-float` | 2 | Task 6 |
+
 ## Read before starting
 
 - Spec: `docs/superpowers/specs/2026-09-12-carbon-copy-visual-system-design.md` — especially §2.5 (composite contrast), §5.1 (Stamp), §7.2 (theme-resolved voice), §9 (token architecture).
 - Layout tokens: `docs/design/layout-token-architecture.md` — **unchanged by this work.** Do not touch `--layout-*` or `--space-workbench-*`.
 - Repo conventions: `AGENTS.md`. Code and tests in English. Reuse existing components before adding files.
+
+## A failure mode this plan has already hit three times
+
+Task lists in this plan were originally derived **from files** (which files contain `backdrop-blur`?), while the spec is written as a set of **bans** (no shadows, no success colour, no weight 700). Those two do not line up, and every gap found so far has the same shape: the spec removed something, and no task was assigned to migrate its call sites.
+
+Three instances, all caught only because someone questioned a report rather than trusting it:
+
+- Spec §2.3 removed the success colour → 24 `bg-success` sites generated no CSS at all, with `participant-count.tsx` in no task's scope.
+- Spec §4 banned surface gradients → `--background-warm` left 3 dangling references, with `loading.tsx` in no task's scope.
+- Spec §3.3 capped the weight ladder at 600 → 14 `font-bold` sites silently rendering lighter, with three files in no task's scope.
+
+None of these turn lint, tsc or the unit suite red. **Derive verification from the spec's bans, not from a file list** — that is what the Definition of Done greps are for, and why the Progress table above tracks them by count.
 
 ## Prerequisite: generate the Prisma client
 
